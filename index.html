@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>สแกนเข้าแอป</title>
+<link href="https://fonts.googleapis.com/css2?family=Mitr:wght@500&family=Sarabun:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#eef2ff;--card:#fff;--ink:#17204a;--mute:#4d5580;--line:#c3ccf0;--accent:#2f45c5;--on:#fff;
+  --fs:clamp(16px,min(4.8vw,2.5vh),20px);--h:clamp(44px,7vh,56px);--gap:clamp(6px,1.4vh,14px)}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#10142b;--card:#1b2142;--ink:#eef1ff;--mute:#b4bce4;--line:#3d477f;--accent:#9cabff;--on:#10142b}}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%}
+body{background:var(--bg);color:var(--ink);font:var(--fs)/1.5 Sarabun,sans-serif;overflow-wrap:break-word;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+main{width:100%;height:100%;max-width:640px;margin:auto;padding:var(--gap) clamp(14px,5vw,28px);display:flex;flex-direction:column;gap:var(--gap);overflow:auto}
+h1{font:500 clamp(24px,min(8vw,4.4vh),36px)/1.35 Mitr,sans-serif;text-align:center}
+.view{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;gap:var(--gap)}
+[hidden]{display:none!important}
+label{display:block;font-weight:700;line-height:1.6}
+input,button,.btn{font:inherit;width:100%;height:var(--h);border-radius:14px;border:2px solid var(--line);background:var(--card);color:var(--ink);padding:0 14px}
+button,.btn{font-weight:700;cursor:pointer;white-space:nowrap}
+.main{background:var(--accent);border-color:var(--accent);color:var(--on)}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.row>*{min-width:0}
+[aria-pressed=true]{border-color:var(--accent);color:var(--accent);box-shadow:inset 0 0 0 2px var(--accent)}
+.colors{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+.colors button{background:var(--c);padding:0}
+.colors [aria-pressed=true]{box-shadow:inset 0 0 0 4px #fff;border-color:var(--ink)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+#msg{text-align:center;font-weight:700;color:var(--accent);min-height:1.5em;line-height:1.5;text-wrap:balance}
+.qrbox{flex:1;min-height:150px;position:relative}
+#qr{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+#url{color:var(--mute);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:none}
+.btn{display:flex;align-items:center;justify-content:center;text-decoration:none}
+@media(orientation:landscape) and (max-height:520px){
+  :root{--fs:16px;--h:40px;--gap:5px}
+  h1{display:none}
+  main{max-width:900px}
+  #result{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:repeat(4,auto);align-content:center}
+  .qrbox{grid-row:1/-1;height:calc(100vh - 70px)}
+  #url{min-width:0}
+}
+</style>
+</head>
+<body>
+<main>
+<h1>สแกนเข้าแอป</h1>
+
+<section id="form" class="view">
+  <div class="row">
+    <button id="tabLink" type="button" aria-pressed="true">วางลิงก์</button>
+    <button id="tabGit" type="button" aria-pressed="false">กรอก GitHub</button>
+  </div>
+  <div id="paneLink">
+    <label for="link">ลิงก์เว็บแอป</label>
+    <input id="link" type="url" inputmode="url" autocapitalize="off" placeholder="name.github.io/app">
+  </div>
+  <div id="paneGit" hidden>
+    <div class="row">
+      <div><label for="user">ชื่อผู้ใช้</label><input id="user" autocapitalize="off" spellcheck="false"></div>
+      <div><label for="repo">ชื่อ repo</label><input id="repo" autocapitalize="off" spellcheck="false"></div>
+    </div>
+    <label for="file">ชื่อไฟล์</label><input id="file" autocapitalize="off" spellcheck="false" placeholder="index.html เว้นว่างได้">
+  </div>
+  <div><label for="cap">ชื่อใต้ QR</label><input id="cap" maxlength="30" placeholder="ไม่ใส่ก็ได้"></div>
+  <div class="colors" role="group" aria-label="สี QR">
+    <button type="button" style="--c:#17204a" aria-label="กรมท่า" aria-pressed="true"></button>
+    <button type="button" style="--c:#000000" aria-label="ดำ" aria-pressed="false"></button>
+    <button type="button" style="--c:#14532d" aria-label="เขียวเข้ม" aria-pressed="false"></button>
+    <button type="button" style="--c:#7a1f3d" aria-label="แดงไวน์" aria-pressed="false"></button>
+    <button type="button" style="--c:#4c1d95" aria-label="ม่วง" aria-pressed="false"></button>
+  </div>
+  <button id="make" type="button" class="main">สร้าง QR</button>
+</section>
+
+<section id="result" class="view" hidden>
+  <div class="qrbox"><img id="qr" alt="QR code"><canvas id="cv" hidden></canvas></div>
+  <p id="url"></p>
+  <button id="save" type="button" class="main">บันทึกรูป</button>
+  <div class="row">
+    <button id="copy" type="button">คัดลอกลิงก์</button>
+    <a id="open" class="btn" target="_blank" rel="noopener">ลองเปิด</a>
+  </div>
+  <button id="back" type="button">สร้างอันใหม่</button>
+</section>
+
+<p id="msg" role="status"></p>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const say = text => { $('msg').textContent = text; };
+let mode = 'link', color = '#17204a';
+
+function pagesUrl(user, repo, path = '') {
+  const host = user.toLowerCase() + '.github.io';
+  const base = !repo || repo.toLowerCase() === host ? '' : repo + '/';
+  const file = path.replace(/^\/+/, '').replace(/(^|\/)index\.html$/i, '$1');
+  return 'https://' + host + '/' + base + file;
+}
+
+// คืนค่า {href, note} หรือ {error}
+function normalize(text) {
+  let s = text.trim();
+  const bad = { error: 'ลิงก์ไม่ถูกต้อง ตรวจอีกครั้งนะ' };
+  if (!s) return { error: 'ใส่ลิงก์ก่อนนะ' };
+  if (/\s/.test(s)) return bad;
+  if (!/^https?:\/\//i.test(s)) s = 'https://' + s;
+  let url;
+  try { url = new URL(s); } catch { return bad; }
+  if (!/^[^.]+(\.[^.]+)+\.?$/.test(url.hostname) || url.username) return bad;
+  if (!/^(www\.)?github\.com$/.test(url.hostname)) return { href: url.href, note: '' };
+
+  const [user, rawRepo, kind, , ...path] = url.pathname.split('/').filter(Boolean);
+  if (!rawRepo || (kind && kind !== 'blob' && kind !== 'tree')) return { href: url.href, note: 'ลิงก์นี้เปิดหน้า GitHub ไม่ใช่ตัวแอป' };
+  return {
+    href: new URL(pagesUrl(user, rawRepo.replace(/\.git$/, ''), path.join('/'))).href,
+    note: 'แปลงเป็นลิงก์ github.io แล้ว ลองเปิดก่อนแชร์'
+  };
+}
+
+function fromGitHub() {
+  const user = $('user').value.trim().replace(/^@/, '');
+  const repo = $('repo').value.trim();
+  if (!/^[a-z\d](?:[a-z\d-]{0,38})$/i.test(user)) return { error: 'ชื่อผู้ใช้ใช้ได้แค่ a-z, 0-9 และ -' };
+  if (!/^[\w.-]*$/.test(repo)) return { error: 'ชื่อ repo ห้ามเว้นวรรคหรือใช้ภาษาไทย' };
+  return normalize(pagesUrl(user, repo, encodeURI($('file').value.trim())));
+}
+
+// ขนาด: เว้นขอบขาว 4 ช่องต่อด้าน และให้ 1 ช่องเป็นจำนวนพิกเซลเต็ม
+function draw(qr, caption) {
+  const n = qr.getModuleCount();
+  const cell = Math.floor(1024 / (n + 8));
+  const size = cell * (n + 8);
+  const cv = $('cv'), c = cv.getContext('2d');
+  cv.width = size;
+  cv.height = size + (caption ? 100 : 0);
+  c.fillStyle = '#fff';
+  c.fillRect(0, 0, cv.width, cv.height);
+  c.fillStyle = color;
+  for (let y = 0; y < n; y++)
+    for (let x = 0; x < n; x++)
+      if (qr.isDark(y, x)) c.fillRect((x + 4) * cell, (y + 4) * cell, cell, cell);
+  if (!caption) return;
+  let px = 60;
+  do { c.font = `700 ${px}px Sarabun, sans-serif`; px -= 2; }
+  while (c.measureText(caption).width > size - 60 && px > 24);
+  c.textAlign = 'center';
+  c.fillText(caption, size / 2, size + 50, size - 60);
+}
+
+function show(isResult) {
+  $('form').hidden = isResult;
+  $('result').hidden = !isResult;
+  say('');
+}
+
+function make() {
+  const res = mode === 'link' ? normalize($('link').value) : fromGitHub();
+  if (res.error) return say(res.error);
+  if (typeof qrcode !== 'function') return say('โหลดไม่สำเร็จ ต่อเน็ตแล้วรีเฟรชนะ');
+  let qr;
+  try {
+    qr = qrcode(0, 'M');
+    qr.addData(res.href);
+    qr.make();
+  } catch {
+    return say('ลิงก์ยาวเกินไป ใช้ลิงก์ที่สั้นลงนะ');
+  }
+  document.activeElement.blur();
+  show(true);
+  draw(qr, $('cap').value.trim());
+  $('qr').src = $('cv').toDataURL('image/png');
+  $('url').textContent = $('open').href = res.href;
+  say(res.note);
+}
+
+function setMode(next) {
+  mode = next;
+  $('paneLink').hidden = next !== 'link';
+  $('paneGit').hidden = next !== 'git';
+  $('tabLink').setAttribute('aria-pressed', next === 'link');
+  $('tabGit').setAttribute('aria-pressed', next === 'git');
+  say('');
+}
+
+$('tabLink').onclick = () => setMode('link');
+$('tabGit').onclick = () => setMode('git');
+document.querySelectorAll('.colors button').forEach(b => b.onclick = () => {
+  color = b.style.getPropertyValue('--c').trim();
+  document.querySelectorAll('.colors button').forEach(o => o.setAttribute('aria-pressed', o === b));
+});
+$('make').onclick = make;
+$('form').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.tagName === 'INPUT') make(); });
+$('back').onclick = () => show(false);
+// เบราว์เซอร์ในแอป (LINE, Facebook ฯลฯ) มักบล็อกการดาวน์โหลด
+const inApp = /Line\/|FBAN|FBAV|Instagram|; wv\)/i.test(navigator.userAgent);
+const holdTip = 'กดค้างที่รูป QR แล้วเลือกดาวน์โหลดรูปภาพ';
+
+$('save').onclick = () => {
+  if (inApp) return say('เปิดหน้านี้ใน Chrome ก่อน หรือ' + holdTip);
+  $('cv').toBlob(blob => {
+    if (!blob) return say(holdTip);
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `qr-app-${Date.now()}.png`;
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+    say('ดูในโฟลเดอร์ Download ถ้าไม่มี ' + holdTip);
+  }, 'image/png');
+};
+$('copy').onclick = async () => {
+  try { await navigator.clipboard.writeText($('open').href); say('คัดลอกแล้ว'); }
+  catch { say('คัดลอกไม่ได้ กด “ลองเปิด” แล้วคัดลอกเองนะ'); }
+};
+</script>
+</body>
+</html>
